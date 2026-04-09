@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>HK LPG Station Finder (Waze Ready)</title>
+   <!-- Load Tailwind CSS -->
+   <script src="https://cdn.tailwindcss.com"></script>
+   <!-- Configure Tailwind to use Inter font and custom colors -->
+   <style>
+       @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+       body {
+           font-family: 'Inter', sans-serif;
+           background-color: #f4f7f9; /* Light gray background */
+       }
+   </style>
+</head>
+<body class="p-4 sm:p-6">
+
+   <header class="text-center mb-6 p-4 bg-white rounded-xl shadow-lg">
+       <h1 class="text-3xl font-extrabold text-blue-700">HK LPG Station Finder</h1>
+       <p class="text-gray-600 mt-1">Tap 'Navigate' to open the address in Waze.</p>
+       <div id="filter-controls" class="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
+           <!-- Filter Dropdowns will be inserted here by JavaScript -->
+       </div>
+   </header>
+
+   <main id="station-list" class="grid gap-4"></main>
+
+   <script>
+       // Data containing all LPG stations
+       const stations = [
+           { area: "Hong Kong Island", district: "Aberdeen", street: "66 Wong Chuk Hang Road", company: "ExxonMobil", dedicated: "No" },
+           { area: "Hong Kong Island", district: "Chai Wan", street: "Fung Yip Street", company: "Sinopec", dedicated: "Yes" },
+           { area: "Hong Kong Island", district: "Chai Wan", street: "23 Fung Yip Street", company: "Feoso", dedicated: "No" },
+           { area: "Hong Kong Island", district: "Chai Wan", street: "Chong Fu Road (under maintenance)", company: "Sinopec", dedicated: "No" },
+           { area: "Hong Kong Island", district: "North Point", street: "Java Road", company: "Feoso", dedicated: "No" },
+           { area: "Hong Kong Island", district: "Pok Fu Lam", street: "Pokfulam Road (near Mount Davis Road)", company: "Shell", dedicated: "No" },
+           { area: "Hong Kong Island", district: "Repulse Bay", street: "South Bay Road", company: "PetroChina", dedicated: "No" },
+           { area: "Hong Kong Island", district: "Sheung Wan", street: "Fung Mat Road", company: "Shell", dedicated: "Yes" },
+           { area: "Hong Kong Island", district: "Stanley", street: "34 Stanley Village Road", company: "ExxonMobil", dedicated: "No" },
+           { area: "Hong Kong Island", district: "Wan Chai", street: "Marsh Road", company: "Shell", dedicated: "Yes" },
+           { area: "Kowloon", district: "Ho Man Tin", street: "Princess Margaret Road", company: "PetroChina", dedicated: "No" },
+           { area: "Kowloon", district: "Kowloon Bay", street: "7 Kai Fuk Road (East Bound)", company: "ExxonMobil", dedicated: "No" },
+           { area: "Kowloon", district: "Kowloon Bay", street: "4 Kai Fuk Road (West Bound)", company: "ExxonMobil", dedicated: "No" },
+           { area: "Kowloon", district: "Kowloon Bay", street: "5 Kai Fuk Road (East Bound)", company: "Shell", dedicated: "No" },
+           { area: "Kowloon", district: "Kowloon Bay", street: "6 Kai Fuk Road (West Bound)", company: "Shell", dedicated: "No" },
+           { area: "Kowloon", district: "Kowloon Bay", street: "Cheung Yip Street", company: "Sinopec", dedicated: "Yes" },
+           { area: "Kowloon", district: "Kowloon Bay", street: "Wang Chin Street", company: "Sinopec", dedicated: "No" },
+           { area: "Kowloon", district: "Kowloon Tong", street: "Cornwall Street", company: "Sinopec", dedicated: "No" },
+           { area: "Kowloon", district: "Kwun Tong", street: "Wai Lok Street", company: "Sinopec", dedicated: "Yes" },
+           { area: "Kowloon", district: "Mei Foo", street: "Sham Mong Road", company: "Sinopec", dedicated: "Yes" },
+           { area: "Kowloon", district: "Sham Shui Po", street: "338 Tai Po Road", company: "PetroChina", dedicated: "No" },
+           { area: "Kowloon", district: "Sham Shui Po", street: "332 Tai Po Road", company: "ExxonMobil", dedicated: "No" },
+           { area: "Kowloon", district: "West Kowloon", street: "Ngo Cheung Road", company: "Sinopec", dedicated: "Yes" },
+           { area: "Kowloon", district: "Wong Tai Sin", street: "5 Fung Shing Street (Po Kong Village)", company: "Caltex", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Airport", street: "HK Int'l Airport Restricted Area No. 2 (for airport vehicles)", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Chek Lap Kok", street: "6 Cheong King Road", company: "Shell", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Fanling", street: "339 Fanling Lau", company: "ExxonMobil", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Fanling", street: "Sha Tau Kok Road (near Lung Yeuk Tau)", company: "Shell", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Fanling", street: "J/O Pak Wo Road & Yat Ming Road", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Kwai Chung", street: "99 Castle Peak Road", company: "ExxonMobil", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Kwai Chung", street: "698-704 Castle Peak Road", company: "ExxonMobil", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Kwai Chung", street: "682-688 Castle Peak Road", company: "Shell", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Kwai Chung", street: "Kwai On Road", company: "Sinopec", dedicated: "Yes" },
+           { area: "New Territories & Islands", district: "Kwai Chung", street: "101 Castle Peak Road", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Ma On Shan", street: "21 On Shan Lane", company: "Shell", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Ma On Shan", street: "Hang Yiu Street", company: "Shell", dedicated: "Yes" },
+           { area: "New Territories & Islands", district: "Sai Kung", street: "Clear Water Bay Road (near TV City)", company: "Caltex", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Sai Kung", street: "Hiram's Highway (near Sai Kung Tuk)", company: "ExxonMobil", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Sai Kung", street: "Clear Water Bay Road (near Anderson Road)", company: "ExxonMobil", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Sai Kung", street: "Sai Kung Road (near Tai Chung Hau)", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Sai Kung", street: "233 Clear Water Bay Road (near Tseng Lan Shu)", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Sha Tin", street: "11 On Ping Street (Shek Mun)", company: "ExxonMobil", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Sha Tin", street: "12 Yuen On Street (Siu Lek Yuen)", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tai Po", street: "Yuen Chau Chai", company: "Sinopec", dedicated: "Yes" },
+           { area: "New Territories & Islands", district: "Tai Po", street: "Tai Po Road (near Tai Po Kau)", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tin Shui Wai", street: "123 Ping Ha Road", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tsing Yi", street: "171 Tsing Yi Road West", company: "Caltex", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tsing Yi", street: "173 Tsing Yi Road West", company: "Shell", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tsing Yi", street: "53-67 Tsing Yi Road", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tsuen Wan", street: "739-745 Castle Peak Road", company: "ExxonMobil", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tsuen Wan", street: "690 Castle Peak Road", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tuen Mun", street: "Yip Wong Road", company: "Shell", dedicated: "Yes" },
+           { area: "New Territories & Islands", district: "Tuen Mun", street: "38 Hoi Wah Road", company: "ExxonMobil", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tuen Mun", street: "Fu Hang Tsuen Road (Lam Tei)", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tuen Mun", street: "Area 30A, San Tak Street", company: "Shell", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tung Chung", street: "25 Hei Tung Street", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tung Chung", street: "23 Hei Tung Street", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Tseung Kwan O", street: "21 Po Lam Road North", company: "ExxonMobil", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Yuen Long", street: "Kam Tin Road (near Shek Kong)", company: "PetroChina", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Yuen Long", street: "4 Tong Yan Shan Road (Ping Shan)", company: "ExxonMobil", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Yuen Long", street: "J/O Kam Sheung Rd & Pat Heung Rd", company: "Shell", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Yuen Long", street: "Tak Yip Street", company: "Shell", dedicated: "Yes" },
+           { area: "New Territories & Islands", district: "Yuen Long", street: "Kam Tin Road (near Shek Kong)", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Yuen Long", street: "9 Tong Yan Shan Road (Ping Shan)", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Yuen Long", street: "Kam Tin Road (near Au Tau)", company: "Sinopec", dedicated: "No" },
+           { area: "New Territories & Islands", district: "Yuen Long", street: "Castle Peak Road (near Fui Sha Wai)", company: "Sinopec", dedicated: "No" },
+       ];
+
+       // --- Deep Linking Function ---
+
+       /**
+        * Constructs the Waze deep link URL and opens it in a new window/tab.
+        * @param {string} street - The street address or identifier.
+        * @param {string} district - The district (e.g., Wan Chai, Fanling).
+        * @param {string} area - The major area (e.g., Kowloon, NT).
+        */
+       function navigateToWaze(street, district, area) {
+           // Combine all relevant parts for the best search result in Waze
+           // Adding 'Hong Kong' ensures the search is localized.
+           const fullAddress = `${street}, ${district}, ${area}, Hong Kong`;
+           
+           // Use encodeURIComponent to ensure the address is safe for a URL (replaces spaces with %20, etc.)
+           const encodedAddress = encodeURIComponent(fullAddress);
+           
+           // Waze Deep Link URL format for address search
+           const wazeUrl = `https://waze.com/ul?q=${encodedAddress}`;
+
+           console.log("Attempting to open Waze with URL:", wazeUrl);
+           
+           // Attempt to open the Waze link
+           window.open(wazeUrl, '_blank');
+       }
+
+       // --- Filtering and Rendering Logic ---
+
+       let currentFilters = { area: 'All', company: 'All' };
+
+       // Get unique values for filters
+       const uniqueAreas = ['All', ...new Set(stations.map(s => s.area))];
+       const uniqueCompanies = ['All', ...new Set(stations.map(s => s.company))].sort();
+
+       function createSelect(id, options, label, onChangeHandler) {
+           const container = document.createElement('div');
+           container.className = 'w-full sm:w-auto';
+
+           const select = document.createElement('select');
+           select.id = id;
+           select.className = 'w-full p-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 shadow-sm transition-all duration-150';
+           select.onchange = (e) => onChangeHandler(e.target.value);
+
+           options.forEach(optionText => {
+               const option = document.createElement('option');
+               option.value = optionText;
+               option.textContent = optionText === 'All' ? `All ${label}s` : optionText;
+               select.appendChild(option);
+           });
+
+           container.appendChild(select);
+           return container;
+       }
+
+       function handleFilterChange(filterName, value) {
+           currentFilters[filterName] = value;
+           renderStations();
+       }
+
+       function renderFilterControls() {
+           const filterControls = document.getElementById('filter-controls');
+           filterControls.innerHTML = '';
+
+           const areaSelect = createSelect('area-filter', uniqueAreas, 'Area', (value) => handleFilterChange('area', value));
+           filterControls.appendChild(areaSelect);
+
+           const companySelect = createSelect('company-filter', uniqueCompanies, 'Company', (value) => handleFilterChange('company', value));
+           filterControls.appendChild(companySelect);
+       }
+
+       function renderStations() {
+           const listContainer = document.getElementById('station-list');
+           listContainer.innerHTML = '';
+
+           const filteredStations = stations.filter(station => {
+               const areaMatch = currentFilters.area === 'All' || station.area === currentFilters.area;
+               const companyMatch = currentFilters.company === 'All' || station.company === currentFilters.company;
+               return areaMatch && companyMatch;
+           }).sort((a, b) => {
+               // Sort primarily by Area, secondarily by District
+               if (a.area !== b.area) {
+                   return a.area.localeCompare(b.area);
+               }
+               return a.district.localeCompare(b.district);
+           });
+
+           if (filteredStations.length === 0) {
+               listContainer.innerHTML = '<p class="text-center text-gray-500 p-8">No stations found matching the current filters.</p>';
+               return;
+           }
+
+           filteredStations.forEach(station => {
+               const card = document.createElement('div');
+               card.className = 'bg-white p-4 rounded-xl shadow-md border-t-4 border-blue-500 flex flex-col justify-between transition duration-300 hover:shadow-lg';
+               
+               // Content Block
+               const contentHtml = `
+                   <div class="mb-3">
+                       <h2 class="text-lg sm:text-xl font-bold text-gray-800">${station.street}</h2>
+                       <p class="text-sm font-semibold text-blue-600 mt-1">${station.district} (${station.area.replace('New Territories & Islands', 'New Territories/Islands')})</p>
+                   </div>
+                   <div class="space-y-1 text-sm text-gray-600">
+                       <p><strong>Operator:</strong> ${station.company}</p>
+                       <p><strong>Dedicated LPG Site:</strong> 
+                           <span class="${station.dedicated === 'Yes' ? 'text-green-600 font-bold' : 'text-yellow-600'}">
+                               ${station.dedicated}
+                           </span>
+                       </p>
+                   </div>
+               `;
+               
+               // Button Block
+               const button = document.createElement('button');
+               button.className = 'mt-4 w-full py-3 bg-green-500 text-white font-bold rounded-lg shadow-lg hover:bg-green-600 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-green-300';
+               button.textContent = '🗺️ Navigate via Waze';
+               button.onclick = () => navigateToWaze(station.street, station.district, station.area);
+
+               card.innerHTML = contentHtml;
+               card.appendChild(button);
+               listContainer.appendChild(card);
+           });
+       }
+
+       // Initial setup on window load
+       window.onload = function() {
+           renderFilterControls();
+           renderStations();
+       };
+
+   </script>
+</body>
+</html>
